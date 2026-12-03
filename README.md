@@ -13,7 +13,7 @@ To install with composer:
 composer require nikic/fast-route
 ```
 
-Requires PHP 5.4 or newer.
+Requires PHP 7.3 or newer.
 
 Usage
 -----
