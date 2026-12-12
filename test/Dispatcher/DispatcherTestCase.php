@@ -13,8 +13,11 @@ use FastRoute\Dispatcher\Result\MethodNotAllowed;
 use FastRoute\Dispatcher\Result\NotMatched;
 use PHPUnit\Framework\Attributes as PHPUnit;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 use function FastRoute\simpleDispatcher;
+use function ini_set;
+use function str_repeat;
 
 /** @phpstan-import-type ExtraParameters from DataGenerator */
 abstract class DispatcherTestCase extends TestCase
@@ -117,6 +120,27 @@ abstract class DispatcherTestCase extends TestCase
         [$routedStatus, $methodArray] = $dispatcher->dispatch($method, $uri);
         self::assertSame($dispatcher::METHOD_NOT_ALLOWED, $routedStatus);
         self::assertSame($availableMethods, $methodArray);
+    }
+
+    #[PHPUnit\Test]
+    public function pregMatchErrorIsNotTreatedAsNotMatched(): void
+    {
+        $dispatcher = simpleDispatcher(static function (ConfigureRoutes $r): void {
+            $r->addRoute('GET', '/{p:(?:a|aa)+}', 'complicated_pattern');
+            $r->addRoute('GET', '/{p:a+}', 'a');
+        }, $this->generateDispatcherOptions());
+
+        $oldBacktrackLimit = ini_set('pcre.backtrack_limit', '1000');
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('preg_match() failed while dispatching route');
+
+            $dispatcher->dispatch('GET', '/' . str_repeat('a', 30) . 'b');
+        } finally {
+            if ($oldBacktrackLimit !== false) {
+                ini_set('pcre.backtrack_limit', $oldBacktrackLimit);
+            }
+        }
     }
 
     #[PHPUnit\Test]
