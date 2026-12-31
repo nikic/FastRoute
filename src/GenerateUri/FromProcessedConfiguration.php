@@ -92,7 +92,7 @@ final class FromProcessedConfiguration implements GenerateUri
 
             [$parameterName, $regex] = $part;
 
-            if (preg_match('~^' . $regex . '$~u', $substitutions[$parameterName]) !== 1) {
+            if (preg_match('~\\A(?:' . $regex . ')\\z~u', $substitutions[$parameterName]) !== 1) {
                 throw UriCouldNotBeGenerated::parameterDoesNotMatchThePattern($route, $parameterName, $regex);
             }
 
