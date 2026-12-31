@@ -145,6 +145,34 @@ final class FromProcessedConfigurationTest extends TestCase
         self::assertEquals('/post/bar-測試', $generator->forRoute('post.fetch', ['id' => 'bar-測試']));
     }
 
+    #[PHPUnit\Test]
+    public function parameterValidationMustMatchTheWholeValueWhenPatternContainsAlternation(): void
+    {
+        $generator = self::routeGeneratorFor(['post.fetch' => '/post/{id:foo|bar}']);
+
+        self::assertEquals('/post/foo', $generator->forRoute('post.fetch', ['id' => 'foo']));
+        self::assertEquals('/post/bar', $generator->forRoute('post.fetch', ['id' => 'bar']));
+
+        foreach (['foobar', 'xbar', 'foox'] as $invalid) {
+            try {
+                $generator->forRoute('post.fetch', ['id' => $invalid]);
+                self::fail('Expected UriCouldNotBeGenerated for ' . $invalid);
+            } catch (GenerateUri\UriCouldNotBeGenerated) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    #[PHPUnit\Test]
+    public function parameterValidationMustRejectTrailingNewline(): void
+    {
+        $generator = self::routeGeneratorFor(['post.fetch' => '/post/{id:\\d+}']);
+
+        $this->expectException(GenerateUri\UriCouldNotBeGenerated::class);
+
+        $generator->forRoute('post.fetch', ['id' => "42\n"]);
+    }
+
     /** @param non-empty-array<non-empty-string, non-empty-string> $routeMap */
     private static function routeGeneratorFor(array $routeMap): GenerateUri
     {
